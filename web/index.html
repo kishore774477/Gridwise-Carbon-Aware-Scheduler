@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Gridwise — Carbon-Aware Scheduler</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header>
+  <h1>Gridwise <span class="sub">Carbon-Aware Job Scheduler</span></h1>
+  <p class="tagline">Schedules batch/ML jobs across regions and hours to minimize grid carbon intensity, within each job's deadline — using real live UK grid carbon data (National Energy System Operator), no API key.</p>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="schedule">Run a schedule</button>
+  <button class="tab-btn" data-tab="quality">Scheduler quality</button>
+  <button class="tab-btn" data-tab="how">How it works</button>
+</nav>
+
+<main>
+  <section id="tab-schedule" class="tab-panel active">
+    <div class="card">
+      <h2>Controls</h2>
+      <div class="controls">
+        <label>Jobs <input type="number" id="nJobs" value="12" min="1" max="30" /></label>
+        <label>Hours horizon <input type="number" id="hoursInput" value="24" min="6" max="48" /></label>
+        <label>Seed <input type="number" id="seedInput" value="0" /></label>
+        <label>Weather <select id="sourceSelect">
+          <option value="simulated">Simulated (offline, deterministic)</option>
+          <option value="live">Live (NESO Carbon Intensity API)</option>
+        </select></label>
+        <button id="btnRun">Run schedule</button>
+        <span id="sourceNote" class="hint"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Grid carbon intensity forecast (gCO₂/kWh)</h2>
+      <div id="heatmap" class="heatmap"></div>
+    </div>
+
+    <div class="metric-row" id="summaryMetrics"></div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2>Naive schedule (ASAP, ignores carbon)</h2>
+        <table id="naiveTable"><thead><tr><th>Job</th><th>Region</th><th>Hours</th><th>kg CO₂</th></tr></thead><tbody></tbody></table>
+      </div>
+      <div class="card">
+        <h2>Gridwise schedule (carbon-aware)</h2>
+        <table id="greedyTable"><thead><tr><th>Job</th><th>Region</th><th>Hours</th><th>kg CO₂</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-quality" class="tab-panel">
+    <h2>Is the heuristic any good?</h2>
+    <p class="hint">Two held-out checks: how close the greedy scheduler gets to the true brute-forced optimum on small cases, and how much CO₂ it actually saves versus the naive baseline on larger, more realistic job batches.</p>
+    <div id="qualityOut">Loading…</div>
+  </section>
+
+  <section id="tab-how" class="tab-panel">
+    <h2>How it works</h2>
+    <ul>
+      <li><strong>Carbon data</strong> is a real, keyless call to the UK National Energy System Operator's Carbon Intensity API for 5 contrasting GB regions (North Scotland's wind-heavy grid is often near 0 gCO₂/kWh; South Wales's gas-heavy grid can exceed 300). An offline deterministic simulator is used as a fallback and for the test suite.</li>
+      <li><strong>The scheduler is a greedy heuristic</strong> (earliest-deadline-first job order, cheapest-carbon feasible placement per job), not a provably optimal solver — the Scheduler quality tab measures the real gap to a brute-forced optimum on small cases, honestly.</li>
+      <li><strong>The cluster capacity constraint is real</strong>: each region has a fixed number of concurrent job slots per hour, and both schedulers respect it — a job is never double-booked past capacity.</li>
+      <li><strong>CO₂ saved</strong> is measured against a naive "schedule as soon as possible, in whichever region has room" baseline, not an invented worst case.</li>
+    </ul>
+  </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
